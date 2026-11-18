@@ -118,9 +118,9 @@ Quy tắc gán nhãn phân tách:
     \item \textbf{Vùng biên trung gian ($0.05 < \mathrm{Purity} < 0.50$):} Loại bỏ khỏi tập huấn luyện để tránh nhiễu ranh giới quyết định.
 \end{itemize}
 
-Trên $2\,683$ ảnh huấn luyện Sentinel-1A, bước tạo ứng viên sinh ra tổng cộng $39\,530$ vùng ứng viên, gồm $11\,092$ vùng dương ($28.1\%$), $25\,946$ vùng âm ($65.6\%$) và $2\,492$ vùng trung gian ($6.3\%$). Để xử lý mất cân bằng lớp, chúng tôi áp dụng kỹ thuật lấy mẫu giảm ngẫu nhiên (undersampling) với seed cố định $2026$, chọn tối đa $10\,000$ mẫu mỗi lớp, tạo thành tập huấn luyện cân bằng gồm đúng $20\,000$ mẫu ($10\,000$ dương, $10\,000$ âm, tương ứng loại bỏ khoảng $61.5\%$ mẫu âm). Các đặc trưng được chuẩn hóa Z-score dựa trên kỳ vọng và độ lệch chuẩn $(\mu_k, \sigma_k)$ tính riêng trên tập huấn luyện:
+Trên $2\,683$ ảnh huấn luyện Sentinel-1A, bước tạo ứng viên sinh ra tổng cộng $39\,530$ vùng ứng viên, gồm $11\,092$ vùng dương ($28.1\%$), $25\,946$ vùng âm ($65.6\%$) và $2\,492$ vùng trung gian ($6.3\%$). Để xử lý mất cân bằng lớp, chúng tôi áp dụng kỹ thuật lấy mẫu giảm ngẫu nhiên (undersampling) với seed cố định $2026$, chọn tối đa $10\,000$ mẫu mỗi lớp, tạo thành tập huấn luyện cân bằng gồm đúng $20\,000$ mẫu ($10\,000$ dương, $10\,000$ âm, tương ứng loại bỏ khoảng $61.5\%$ mẫu âm). Các đặc trưng được chuẩn hóa Z-score dựa trên kỳ vọng và độ lệch chuẩn $(\mu_k, \sigma_k)$ tính riêng trên tập huấn luyện (với quy ước đặt $\sigma_k \leftarrow 1$ nếu $\sigma_k < 10^{-12}$ để tránh chia cho 0):
 \begin{equation}
-z_{i,k} = \frac{x_{i,k} - \mu_k}{\max(\sigma_k, 10^{-12})}, \quad k = 0, \dots, 7
+z_{i,k} = \frac{x_{i,k} - \mu_k}{\tilde{\sigma}_k}, \quad \tilde{\sigma}_k = \begin{cases} \sigma_k & \text{nếu } \sigma_k \ge 10^{-12}, \\ 1 & \text{nếu } \sigma_k < 10^{-12}, \end{cases} \quad k = 0, \dots, 7
 \end{equation}
 
 \noindent\textbf{Sự khác biệt cấu trúc giữa nhãn huấn luyện (Purity) và thước đo đánh giá (Object IoU):}

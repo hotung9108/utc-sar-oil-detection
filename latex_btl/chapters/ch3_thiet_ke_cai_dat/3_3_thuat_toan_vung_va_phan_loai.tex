@@ -36,24 +36,25 @@ Thuật toán~\ref{alg:linearsvm_nag} trình bày chi tiết thuật toán tối
 \small\setstretch{1.05}
 \caption{Huấn luyện LinearSVM bằng gradient tăng tốc Nesterov (NAG)}
 \label{alg:linearsvm_nag}
-\textbf{Đầu vào:} Ma trận đặc trưng $\mathbf{Z} \in \mathbb{R}^{n \times 9}$ (kèm bias 1), nhãn $y^* \in \{-1, +1\}^n$, $C = 10.0$, $\text{tol} = 10^{-6}$, $\text{max\_iter} = 1000$. \\
+\textbf{Đầu vào:} Ma trận đặc trưng $\mathbf{Z} \in \mathbb{R}^{n \times 9}$ (kèm bias 1), nhãn $y^* \in \{-1, +1\}^n$, $C = 10.0$, $\text{tol} = 10^{-6}$, $\text{max\_iter} = 10000$. \\
 \textbf{Đầu ra:} Vector trọng số tối ưu $\mathbf{w}^* \in \mathbb{R}^9$.
 \begin{algorithmic}[1]
-\STATE Khởi tạo: $\mathbf{w}_0 \leftarrow \mathbf{0}_9$, $\mathbf{v}_0 \leftarrow \mathbf{0}_9$, $\theta_0 \leftarrow 1.0$, $\eta \leftarrow 1.0 / \rho$, giá trị mục tiêu $J_0 \leftarrow J(\mathbf{w}_0)$ theo~\eqref{eq:svm_objective}
+\STATE Tính cận hằng số Lipschitz: $\rho \leftarrow \frac{1}{n} + \frac{2C}{n}\|\mathbf{Z}\|_2^2$, bước nhảy $\eta \leftarrow 1.0 / \rho$
+\STATE Khởi tạo: $\mathbf{w}_0 \leftarrow \mathbf{0}_9$, điểm thăm dò $\mathbf{y}_0 \leftarrow \mathbf{w}_0$, $\theta_0 \leftarrow 1.0$
 \FOR{$t = 0$ đến $\text{max\_iter}-1$}
-    \STATE Điểm thăm dò Nesterov: $\mathbf{y}_t \leftarrow \mathbf{w}_t + \beta_t (\mathbf{w}_t - \mathbf{w}_{t-1})$ với $\beta_t = \frac{\theta_{t-1} - 1}{\theta_t}$
-    \STATE Tính vector gradient $\nabla J(\mathbf{y}_t)$ theo công thức~\eqref{eq:svm_gradient}
-    \IF{$\|\nabla J(\mathbf{y}_t)\|_\infty \le \text{tol}$}
-        \STATE $\mathbf{w}^* \leftarrow \mathbf{y}_t$; Dừng vòng lặp thành công
-    \ENDIF
-    \WHILE{$J(\mathbf{y}_t - \eta \nabla J(\mathbf{y}_t)) > J(\mathbf{y}_t) - \frac{\eta}{2}\|\nabla J(\mathbf{y}_t)\|_2^2$}
+    \STATE Tính gradient tại điểm thăm dò $\nabla J(\mathbf{y}_t)$ theo công thức~\eqref{eq:svm_gradient} và giá trị mục tiêu $J(\mathbf{y}_t)$ theo~\eqref{eq:svm_objective}
+    \WHILE{$J(\mathbf{y}_t - \eta \nabla J(\mathbf{y}_t)) > J(\mathbf{y}_t) - \frac{\eta}{2}\|\nabla J(\mathbf{y}_t)\|_2^2 + 10^{-14}$}
         \STATE $\eta \leftarrow 0.5 \times \eta$ \COMMENT{Tìm bước nhảy quay lui (backtracking line search)}
     \ENDWHILE
     \STATE Cập nhật điểm mới: $\mathbf{w}_{t+1} \leftarrow \mathbf{y}_t - \eta \nabla J(\mathbf{y}_t)$
-    \IF{$(\mathbf{w}_{t+1} - \mathbf{w}_t)^T \nabla J(\mathbf{y}_t) > 0$ (xung lượng đối nghịch)}
-        \STATE Kích hoạt thích nghi (adaptive restart): $\mathbf{y}_t \leftarrow \mathbf{w}_t$, $\theta_{t+1} \leftarrow 1.0$
+    \STATE Tính gradient thực tại điểm mới $\nabla J(\mathbf{w}_{t+1})$ theo~\eqref{eq:svm_gradient}
+    \IF{$\|\nabla J(\mathbf{w}_{t+1})\|_\infty \le \text{tol}$}
+        \STATE $\mathbf{w}^* \leftarrow \mathbf{w}_{t+1}$; Dừng vòng lặp thành công
+    \ENDIF
+    \IF{$(\mathbf{y}_t - \mathbf{w}_{t+1})^T (\mathbf{w}_{t+1} - \mathbf{w}_t) > 0$ (xung lượng đối nghịch)}
+        \STATE Kích hoạt thích nghi (adaptive restart): $\theta_{t+1} \leftarrow 1.0$, $\mathbf{y}_{t+1} \leftarrow \mathbf{w}_{t+1}$
     \ELSE
-        \STATE Cập nhật hệ số xung lượng: $\theta_{t+1} \leftarrow \frac{1 + \sqrt{1 + 4\theta_t^2}}{2}$
+        \STATE $\theta_{t+1} \leftarrow \frac{1 + \sqrt{1 + 4\theta_t^2}}{2}$, $\mathbf{y}_{t+1} \leftarrow \mathbf{w}_{t+1} + \frac{\theta_t - 1}{\theta_{t+1}} (\mathbf{w}_{t+1} - \mathbf{w}_t)$
     \ENDIF
 \ENDFOR
 \RETURN $\mathbf{w}^*$
