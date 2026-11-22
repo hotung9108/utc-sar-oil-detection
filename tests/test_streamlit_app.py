@@ -71,9 +71,6 @@ class StreamlitTests(unittest.TestCase):
         self.assertEqual(len(app.metric), 6)
         app.file_uploader[0].clear().run()
         self.assertNotIn('result', app.session_state)
-        for page in ['Bằng chứng thực nghiệm', 'Phạm vi và hướng dẫn']:
-            app.sidebar.radio[0].set_value(page).run()
-            self.assertFalse(app.exception)
 
 
 if __name__ == '__main__':

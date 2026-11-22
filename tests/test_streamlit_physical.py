@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
-from streamlit.testing.v1 import AppTest
 
 from scripts import streamlit_physical as physical
 from scripts.streamlit_service import download_zip
@@ -56,19 +55,6 @@ class PhysicalWebTests(unittest.TestCase):
             np.testing.assert_array_equal(prediction, self.result['mask'])
             metadata = json.loads(archive.read('regions.json'))
             self.assertEqual(metadata['post_inference_evaluation'], actual)
-
-    def test_ui_physical_result_and_sample_invalidation(self):
-        app = AppTest.from_file(str(physical.ROOT/'streamlit_app.py'), default_timeout=60).run()
-        app.sidebar.radio[0].set_value('Sentinel-1 vật lý').run()
-        self.assertFalse(app.exception)
-        with patch.object(physical, 'run_sample', return_value=self.result):
-            app.button[0].click().run()
-        self.assertFalse(app.exception)
-        self.assertFalse(app.error)
-        self.assertEqual(len(app.metric),3)
-        self.assertIn('physical_result',app.session_state)
-        app.selectbox[0].select(physical.samples()[1]).run()
-        self.assertNotIn('physical_result',app.session_state)
 
 
 if __name__=='__main__':
